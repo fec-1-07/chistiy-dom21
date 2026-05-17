@@ -1,0 +1,62 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+model User {
+  id              String   @id @default(cuid())
+  slug            String   @unique
+  name            String
+  deviceId        String   @unique
+  referrerId      String?
+  referrer        User?    @relation("Referrals", fields: [referrerId], references: [id])
+  referrals       User[]   @relation("Referrals")
+  streak          Int      @default(0)
+  wellnessScore   Int      @default(0)
+  challengeDay    Int      @default(1)
+  lastCheckinDate String?
+  pairId          String?
+  pair            Pair?    @relation(fields: [pairId], references: [id])
+  leaderInterest  Boolean  @default(false)
+  createdAt       DateTime @default(now())
+  checkins        Checkin[]
+  leadEvents      LeadEvent[]
+}
+
+model Checkin {
+  id        String   @id @default(cuid())
+  userId    String
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  date      String
+  sleep     String
+  stress    Int
+  water     Boolean
+  movement  Boolean
+  homeAction String
+  createdAt DateTime @default(now())
+
+  @@unique([userId, date])
+}
+
+model Pair {
+  id        String   @id @default(cuid())
+  code      String   @unique
+  userAId   String?
+  userBId   String?
+  streakDays Int     @default(0)
+  createdAt DateTime @default(now())
+  members   User[]
+}
+
+model LeadEvent {
+  id        String   @id @default(cuid())
+  userId    String
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  type      String
+  payload   String?
+  createdAt DateTime @default(now())
+}

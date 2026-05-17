@@ -1,0 +1,65 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+:root {
+  --bg: #f4f0e8;
+  --fg: #0a0a0a;
+  --acid: #c8ff00;
+  --blood: #ff2a00;
+}
+
+* {
+  box-sizing: border-box;
+}
+
+html {
+  scroll-behavior: smooth;
+}
+
+body {
+  @apply bg-brutal-white text-brutal-black font-display antialiased;
+  background-image: linear-gradient(
+      90deg,
+      rgba(10, 10, 10, 0.03) 1px,
+      transparent 1px
+    ),
+    linear-gradient(rgba(10, 10, 10, 0.03) 1px, transparent 1px);
+  background-size: 24px 24px;
+}
+
+::selection {
+  background: var(--acid);
+  color: var(--fg);
+}
+
+@layer components {
+  .btn-brutal {
+    @apply inline-flex items-center justify-center border-[3px] border-brutal-black bg-brutal-acid px-6 py-4 font-mono text-sm font-bold uppercase tracking-widest text-brutal-black shadow-brutal transition-all active:translate-x-1 active:translate-y-1 active:shadow-none disabled:cursor-not-allowed disabled:opacity-40;
+  }
+
+  .btn-brutal-outline {
+    @apply inline-flex items-center justify-center border-[3px] border-brutal-black bg-brutal-white px-6 py-4 font-mono text-sm font-bold uppercase tracking-widest shadow-brutal transition-all hover:bg-brutal-black hover:text-brutal-white active:translate-x-1 active:translate-y-1 active:shadow-none;
+  }
+
+  .btn-brutal-danger {
+    @apply inline-flex items-center justify-center border-[3px] border-brutal-black bg-brutal-blood px-6 py-4 font-mono text-sm font-bold uppercase tracking-widest text-brutal-white shadow-brutal transition-all active:translate-x-1 active:translate-y-1 active:shadow-none;
+  }
+
+  .card-brutal {
+    @apply border-[3px] border-brutal-black bg-brutal-white p-5 shadow-brutal;
+  }
+
+  .tag-brutal {
+    @apply inline-block border-2 border-brutal-black bg-brutal-black px-2 py-0.5 font-mono text-[10px] font-bold uppercase tracking-wider text-brutal-acid;
+  }
+
+  .input-brutal {
+    @apply w-full border-[3px] border-brutal-black bg-brutal-white px-4 py-3 font-mono text-sm uppercase shadow-brutal outline-none focus:ring-2 focus:ring-brutal-acid;
+  }
+}
+
+/* PWA safe area */
+.safe-pb {
+  padding-bottom: max(1rem, env(safe-area-inset-bottom));
+}
