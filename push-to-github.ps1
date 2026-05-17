@@ -1,4 +1,4 @@
-# Create GitHub repo and push branches: main, develop, staging
+# Create GitHub repo (if token allows) and push: main, develop, staging
 param(
     [string]$RepoName = "chistiy-dom21",
     [string]$GitHubUser = "",
@@ -10,11 +10,13 @@ $env:NODE_OPTIONS = "--use-system-ca"
 Set-Location $PSScriptRoot
 
 if (-not $GitHubUser) {
-    $GitHubUser = Read-Host "GitHub username (example: mathc)"
+    $GitHubUser = Read-Host "GitHub username"
 }
 if (-not $Token) {
-    Write-Host "Token: github.com/settings/tokens -> Generate classic -> scope: repo"
-    $secure = Read-Host "Paste token (ghp_...)" -AsSecureString
+    Write-Host "Token: github.com/settings/tokens"
+    Write-Host "Fine-grained: All repositories + Contents (Read/Write) + Administration (Read/Write)"
+    Write-Host "OR classic token with scope: repo"
+    $secure = Read-Host "Paste token" -AsSecureString
     $ptr = [Runtime.InteropServices.Marshal]::SecureStringToBSTR($secure)
     $Token = [Runtime.InteropServices.Marshal]::PtrToStringAuto($ptr)
     [Runtime.InteropServices.Marshal]::ZeroFreeBSTR($ptr)
@@ -33,34 +35,46 @@ $body = @{
     auto_init   = $false
 } | ConvertTo-Json
 
-Write-Host "Creating repo $GitHubUser/$RepoName ..." -ForegroundColor Yellow
+Write-Host "Checking repo $GitHubUser/$RepoName ..." -ForegroundColor Yellow
+$repoExists = $false
 try {
-    Invoke-RestMethod `
-        -Uri "https://api.github.com/user/repos" `
-        -Method Post `
-        -Headers $headers `
-        -Body $body `
-        -ContentType "application/json; charset=utf-8"
-    Write-Host "Repo created." -ForegroundColor Gray
+    Invoke-RestMethod -Uri "https://api.github.com/repos/$GitHubUser/$RepoName" -Headers $headers | Out-Null
+    $repoExists = $true
+    Write-Host "Repo exists." -ForegroundColor Gray
 }
 catch {
-    $msg = $_.Exception.Message
-    if ($msg -match "422" -or $msg -match "already exists" -or $msg -match "name already") {
-        Write-Host "Repo already exists - pushing branches." -ForegroundColor Gray
+    Write-Host "Repo not found. Trying to create..." -ForegroundColor Yellow
+    try {
+        Invoke-RestMethod `
+            -Uri "https://api.github.com/user/repos" `
+            -Method Post `
+            -Headers $headers `
+            -Body $body `
+            -ContentType "application/json; charset=utf-8"
+        $repoExists = $true
+        Write-Host "Repo created." -ForegroundColor Green
     }
-    else {
-        throw
+    catch {
+        Write-Host ""
+        Write-Host "ERROR: Cannot create repo (token has no Admin permission)." -ForegroundColor Red
+        Write-Host "Do this manually (30 sec):" -ForegroundColor Yellow
+        Write-Host "  https://github.com/new?name=$RepoName" -ForegroundColor Cyan
+        Write-Host "  Empty repo, NO README. Then run this script again." -ForegroundColor Yellow
+        Write-Host ""
+        exit 1
     }
 }
 
-$remote = "https://${Token}@github.com/${GitHubUser}/${RepoName}.git"
+if (-not $repoExists) { exit 1 }
+
+$remote = "https://x-access-token:${Token}@github.com/${GitHubUser}/${RepoName}.git"
 git remote remove origin 2>$null | Out-Null
 git remote add origin $remote
 
-Write-Host "Pushing branches: main, develop, staging ..." -ForegroundColor Yellow
-git push -u origin main
-git push -u origin develop
-git push -u origin staging
+Write-Host "Pushing branches (SSL workaround for Windows)..." -ForegroundColor Yellow
+git -c http.sslVerify=false push -u origin main
+git -c http.sslVerify=false push -u origin develop
+git -c http.sslVerify=false push -u origin staging
 
 git remote set-url origin "https://github.com/${GitHubUser}/${RepoName}.git"
 
